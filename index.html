@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RED - Avaliação TCP/IP | Prof. Elielton Oliveira</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ifroGreen: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534', 900: '#14532d' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; 
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px); 
+            background-size: 24px 24px; 
+            overflow-x: hidden;
+        }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .slide-up { animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 0; }
+        .layer-pulse { animation: layerPulse 1s infinite alternate; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes layerPulse { from { border-color: #16a34a; box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); } to { border-color: #22c55e; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0); } }
+
+        /* Estilos de Impressão (PDF) Corrigidos para múltiplas páginas */
+        @media print {
+            @page {
+                margin: 1.5cm;
+            }
+            html, body {
+                height: auto !important;
+                min-height: auto !important;
+                overflow: visible !important;
+                background: white !important;
+                color: black !important;
+            }
+            body { 
+                padding: 0 !important; 
+                margin: 0 !important; 
+                background-image: none !important;
+            }
+            /* Converter Flex/Screen heights para Block para não cortar páginas */
+            #app-container, #results-view, #feedback-list { 
+                display: block !important;
+                height: auto !important;
+                min-height: auto !important;
+                overflow: visible !important;
+                position: static !important;
+                box-shadow: none !important; 
+                border: none !important; 
+                max-width: 100% !important; 
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-hidden, #footer-actions, header { display: none !important; }
+            
+            .feedback-card { 
+                page-break-inside: avoid; 
+                border: 2px solid #e2e8f0 !important;
+                background-color: white !important;
+                margin-bottom: 20px !important;
+                box-shadow: none !important;
+                padding: 20px !important;
+                border-radius: 12px !important;
+                display: block !important;
+            }
+            
+            .strategic-section {
+                page-break-before: always; 
+                border: 2px solid #16a34a !important;
+                background-color: #f0fdf4 !important;
+                margin-top: 0 !important;
+                display: block !important;
+            }
+            
+            .print-header { display: block !important; margin-bottom: 30px !important; }
+            
+            .watermark-text {
+                display: block !important;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) rotate(-45deg);
+                font-size: 80px;
+                font-weight: 900;
+                color: rgba(22, 163, 74, 0.06) !important;
+                white-space: nowrap;
+                z-index: -10;
+                pointer-events: none;
+                user-select: none;
+            }
+            
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex items-start justify-center md:py-8 antialiased">
+
+    <!-- Container -->
+    <div id="app-container" class="bg-white md:rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] w-full max-w-4xl flex flex-col min-h-screen md:min-h-0 border border-gray-100">
+        
+        <!-- Header -->
+        <header class="bg-ifroGreen-800 text-white p-6 md:p-8 text-center border-b-4 border-ifroGreen-500 relative shrink-0 md:rounded-t-3xl print-hidden">
+            <div class="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')]"></div>
+            <div class="relative z-10">
+                <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight flex items-center justify-center gap-3">
+                    <svg class="w-8 h-8 md:w-10 md:h-10 text-ifroGreen-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    REDES DE COMPUTADORES
+                </h1>
+                <p class="text-ifroGreen-50 md:text-lg font-medium mt-3 bg-ifroGreen-900/60 inline-block px-4 py-1.5 rounded-full backdrop-blur-sm border border-ifroGreen-700">Módulo Avaliativo: Redes TCP/IP</p>
+            </div>
+        </header>
+
+        <!-- 1. Tela de Login -->
+        <div id="login-view" class="p-8 md:p-14 flex-1 flex flex-col justify-center slide-up">
+            <div class="text-center mb-10">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-ifroGreen-50 text-ifroGreen-600 mb-6 shadow-sm border border-ifroGreen-100">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h2 class="text-3xl font-extrabold text-gray-800">Identificação do Aluno/Avaliador</h2>
+                <p class="text-gray-500 mt-3 font-medium text-lg max-w-md mx-auto">Insira seus dados para iniciarmos o encapsulamento na Camada de Aplicação.</p>
+            </div>
+
+            <form id="login-form" class="space-y-6 max-w-lg mx-auto w-full" onsubmit="event.preventDefault(); submitCadastro();">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2 ml-1 uppercase tracking-wide">Nome Completo</label>
+                    <input type="text" id="userName" required placeholder="Ex: Elielton dos Anjos Oliveira" class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-ifroGreen-500 focus:ring-4 focus:ring-ifroGreen-500/20 outline-none transition-all text-gray-800 font-medium text-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2 ml-1 uppercase tracking-wide">E-mail Institucional</label>
+                    <input type="email" id="userEmail" required placeholder="nome@gmail.com" class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 bg-gray-50 focus:bg-white focus:border-ifroGreen-500 focus:ring-4 focus:ring-ifroGreen-500/20 outline-none transition-all text-gray-800 font-medium text-lg">
+                </div>
+                <button type="submit" id="btn-cadastro" class="w-full bg-ifroGreen-600 hover:bg-ifroGreen-700 text-white font-extrabold py-4 px-6 rounded-xl shadow-[0_4px_14px_0_rgba(22,163,74,0.39)] hover:shadow-[0_6px_20px_rgba(22,163,74,0.23)] hover:-translate-y-1 transition-all flex justify-center items-center gap-3 mt-10 text-xl">
+                    Iniciar Processamento TCP/IP
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </form>
+        </div>
+
+        <!-- 2. Tela de Carregamento Inicial -->
+        <div id="loading-view" class="p-8 md:p-14 hidden flex-col items-center justify-center flex-1 min-h-[600px] w-full max-w-2xl mx-auto fade-in">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-2 text-center">Iniciando Pilha TCP/IP</h2>
+            <p class="text-gray-500 font-medium mb-10 text-center">Acompanhe a viagem dos seus dados pela rede local:</p>
+            
+            <div class="w-full space-y-4">
+                <div id="layer-app" class="p-5 rounded-xl border-2 border-gray-100 bg-white opacity-40 transition-all duration-500 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-black text-xl shrink-0">1</div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-lg">Camada de Aplicação</h4>
+                        <p class="text-gray-500 text-sm font-medium">Navegador empacotando HTTP com seus dados seguros.</p>
+                    </div>
+                </div>
+                <div id="layer-trans" class="p-5 rounded-xl border-2 border-gray-100 bg-white opacity-40 transition-all duration-500 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-black text-xl shrink-0">2</div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-lg">Camada de Transporte</h4>
+                        <p class="text-gray-500 text-sm font-medium">O TCP está quebrando os dados em segmentos e numerando-os.</p>
+                    </div>
+                </div>
+                <div id="layer-int" class="p-5 rounded-xl border-2 border-gray-100 bg-white opacity-40 transition-all duration-500 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-black text-xl shrink-0">3</div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-lg">Camada de Internet</h4>
+                        <p class="text-gray-500 text-sm font-medium">Protocolo IP encapsulando e definindo a rota de destino.</p>
+                    </div>
+                </div>
+                <div id="layer-net" class="p-5 rounded-xl border-2 border-gray-100 bg-white opacity-40 transition-all duration-500 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-green-100 text-green-600 flex items-center justify-center font-black text-xl shrink-0">4</div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-lg">Camada de Acesso à Rede</h4>
+                        <p class="text-gray-500 text-sm font-medium">Placa de rede convertendo tudo em pulsos elétricos/luz!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loading-spinner" class="mt-10 flex flex-col items-center opacity-0 transition-opacity duration-500">
+                <svg class="w-10 h-10 text-ifroGreen-600 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <p class="text-ifroGreen-700 font-bold mt-3 animate-pulse">Estabelecendo Conexão com o Servidor...</p>
+            </div>
+        </div>
+
+        <!-- 3. Tela do Quiz -->
+        <div id="quiz-view" class="p-6 md:p-12 hidden flex-col flex-1">
+            <div class="flex justify-between items-center mb-8 border-b-2 border-gray-100 pb-6">
+                <span class="text-base md:text-lg font-bold text-ifroGreen-800 bg-ifroGreen-100 px-5 py-2 rounded-full border border-ifroGreen-200 shadow-sm flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+                    Questão <span id="current-q-num" class="text-xl">1</span> de 5
+                </span>
+                <div class="flex items-center gap-3 bg-white px-5 py-2 rounded-full border-2 border-gray-200 shadow-sm">
+                    <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="timer-display" class="font-mono text-2xl font-black text-ifroGreen-600 transition-colors duration-300 w-12 text-center">20s</span>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-start mt-2">
+                <div id="transition-toast" class="hidden items-center gap-2 text-blue-600 font-bold text-sm mb-4 animate-pulse bg-blue-50 w-max px-3 py-1.5 rounded-lg border border-blue-200">
+                    <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Transmitindo pacote anterior...
+                </div>
+
+                <h3 id="question-text" class="text-2xl md:text-3xl font-extrabold text-gray-800 mb-8 leading-tight"></h3>
+                <div id="options-container" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- 4. Tela de Resultados -->
+        <div id="results-view" class="hidden flex-col flex-1 pb-10 relative">
+            
+            <!-- Watermark Oficial do PDF -->
+            <div class="watermark-text hidden">REDES DE COMPUTADORES</div>
+            
+            <!-- Cabeçalho de Impressão (Visível apenas no PDF) -->
+            <div class="hidden print-header mt-4 px-8 text-center">
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-2 border-b-4 border-ifroGreen-600 pb-4 inline-block uppercase tracking-widest">Arena do Hardware - Redes TCP/IP</h1>
+                <h2 class="text-xl font-bold text-gray-700 mt-4">Relatório Pedagógico Detalhado da Avaliação</h2>
+            </div>
+
+            <!-- Cabeçalho do Resultado UI Web -->
+            <div class="p-6 md:p-10 pb-6 bg-white border-b border-gray-100 shadow-sm print-hidden">
+                <h2 class="text-2xl md:text-3xl font-black text-gray-800 flex items-center gap-3">
+                    <div class="p-3 bg-ifroGreen-100 rounded-xl text-ifroGreen-600">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                    </div>
+                    Relatório Pedagógico Detalhado
+                </h2>
+                
+                <div class="mt-8 flex flex-col md:flex-row md:items-center justify-between bg-gradient-to-r from-gray-50 to-white p-6 rounded-3xl border-2 border-gray-100 shadow-sm gap-6">
+                    <div>
+                        <p class="text-sm font-black uppercase text-gray-400 tracking-widest mb-2">Aluno / Avaliador</p>
+                        <p id="res-user-name" class="font-black text-gray-900 text-xl md:text-2xl uppercase"></p>
+                        <p id="res-user-email" class="text-base text-gray-500 font-semibold mt-1"></p>
+                        <!-- Adição do nome do Professor -->
+                        <p class="text-sm font-bold text-gray-500 mt-3 pt-3 border-t border-gray-200">Professor: Elielton dos Anjos Oliveira</p>
+                    </div>
+                    <div class="md:text-right bg-white p-6 rounded-2xl border-2 border-gray-100 shadow-md self-start md:self-center w-full md:w-auto text-center md:text-right">
+                        <p class="text-sm font-black uppercase text-gray-400 tracking-widest mb-2">Score Final</p>
+                        <p class="text-5xl font-black text-ifroGreen-600 flex items-baseline justify-center md:justify-end gap-1">
+                            <span id="res-score"></span><span class="text-3xl text-gray-300 font-bold">/5</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Elemento para impressão do Score e Aluno (Visível Apenas no PDF) -->
+            <div class="hidden print:block px-8 py-6 mb-8 bg-gray-50 border-2 border-gray-200 rounded-xl mx-8 mt-2 text-lg">
+                <p class="mb-2"><strong>Aluno(a) Avaliado(a):</strong> <span id="print-user-name" class="uppercase font-bold"></span></p>
+                <p class="mb-2"><strong>E-mail Institucional:</strong> <span id="print-user-email"></span></p>
+                <p class="mb-2"><strong>Professor:</strong> Elielton dos Anjos Oliveira</p>
+                <p class="text-2xl mt-4 pt-4 border-t-2 border-gray-300"><strong>Resultado da Avaliação:</strong> <span id="print-res-score" class="text-ifroGreen-700 font-black"></span> / 5 Acertos</p>
+            </div>
+
+            <!-- Lista de Feedbacks -->
+            <div id="feedback-list" class="p-6 md:p-10 space-y-8 flex-1"></div>
+
+            <!-- Seção Estratégica (Áreas de Conhecimento) - Nova Página no PDF -->
+            <div id="strategic-section" class="mx-6 md:mx-10 mt-4 mb-10 p-8 md:p-10 rounded-3xl border-2 border-ifroGreen-300 bg-ifroGreen-50 shadow-md strategic-section slide-up" style="animation-delay: 0.6s;">
+                <h3 class="text-2xl md:text-3xl font-black text-ifroGreen-900 mb-6 flex items-center gap-3 border-b-2 border-ifroGreen-200 pb-4">
+                    <svg class="w-8 h-8 text-ifroGreen-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    Curiosidades Técnicas do Projeto
+                </h3>
+                <div class="space-y-6 text-base md:text-lg text-gray-800 leading-relaxed font-medium">
+                    <p><strong class="text-ifroGreen-800 block mb-2 font-extrabold">1. Programação Orientada a Objetos (POO):</strong> Utilizada de forma profunda na estruturação modular do código JavaScript deste sistema. A POO permitiu o encapsulamento do estado (state), gerenciamento seguro da navegação dinâmica entre telas, além da reutilização e controle do DOM na interface do usuário.</p>
+                    
+                    <p><strong class="text-ifroGreen-800 block mb-2 font-extrabold">2. Arquitetura TCP/IP:</strong> É a base conceitual do quiz e da lógica de requisições. O sistema simula interativamente o conceito de encapsulamento: os dados inseridos na interface (Camada de Aplicação) são convertidos e viajam via requisições assíncronas (HTTP via TCP) de forma confiável até o servidor back-end.</p>
+                    
+                    <p><strong class="text-ifroGreen-800 block mb-2 font-extrabold">3. Modelagem de Banco de Dados:</strong> Aplicada na persistência remota das informações. O sistema se comunica com uma API (Google Apps Script) que modela e organiza os dados em tabelas relacionais, garantindo a integridade, o registro histórico das avaliações e viabilizando métricas precisas dos alunos.</p>
+                </div>
+                
+                <div class="mt-10 pt-8 border-t-2 border-ifroGreen-200 text-center">
+                    <p class="text-xl md:text-2xl font-black text-ifroGreen-800 uppercase tracking-wide">
+                        "Será uma honra demonstrar na prática todo esse conhecimento para os alunos em breve."
+                    </p>
+                    <p class="text-sm text-gray-500 mt-4 font-bold">Prof. Elielton Oliveira | Módulo Redes TCP/IP</p>
+                </div>
+            </div>
+
+            <!-- Rodapé de Ação com os 2 Botões -->
+            <div id="footer-actions" class="p-6 md:p-10 bg-gray-50 border-t-2 border-gray-200 mt-auto rounded-b-3xl flex flex-col sm:flex-row gap-4 print-hidden">
+                <button id="btn-gerar-pdf" onclick="handlePrint()" class="flex-1 bg-ifroGreen-600 hover:bg-ifroGreen-700 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all flex justify-center items-center gap-3 cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Baixar Relatório (PDF)
+                </button>
+                <button id="btn-enviar-email" disabled class="flex-1 bg-blue-600 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all flex justify-center items-center gap-3 opacity-90 cursor-not-allowed">
+                    <svg class="animate-spin -ml-1 mr-3 h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Enviando E-mail...
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Adiciona a proteção contra perda de dados antes de concluir o quiz
+        window.addEventListener('beforeunload', function (e) {
+            // Se o utilizador já respondeu a alguma pergunta mas ainda não chegou ao fim
+            if (state.currentQuestion > 0 && document.getElementById('results-view').classList.contains('hidden')) {
+                const confirmationMessage = 'Tem certeza que deseja sair? Todo o seu progresso no teste será perdido.';
+                e.returnValue = confirmationMessage; // Standard para a maioria dos browsers
+                return confirmationMessage;
+            }
+        });
+
+        // O mesmo link do seu Google Apps Script
+        const API_URL = "https://script.google.com/macros/s/AKfycbyS_fXf39oD_YrENSLSk0te_SGsR6iKVXrNgqMFYso04qXKhzMn-nsXyoJgLLvZ9BDyXw/exec";
+
+        const quizData = [
+            {
+                question: "Qual camada é responsável por traduzir nomes (www.google.com) para IPs operacionais via protocolo DNS?",
+                options: ["Camada de Acesso à Rede", "Camada de Transporte", "Camada de Internet", "Camada de Aplicação"],
+                correctAnswerIndex: 3,
+                teacherComment: "A Camada de Aplicação atua como a interface direta entre o software do usuário (navegador) e a infraestrutura de rede. O protocolo DNS (Domain Name System) opera nesta camada resolvendo o 'nome amigável' (como www.ifro.edu.br) para um Endereço IP lógico numérico (ex: 200.129.x.x) de que as máquinas precisam para se comunicar. Sem essa resolução inicial na Camada de Aplicação, as camadas inferiores não saberiam o destino real dos pacotes de dados."
+            },
+            {
+                question: "O comando de diagnóstico Ping atua como um fiscal muito rápido. Qual camada ele ignora intencionalmente para ganhar velocidade?",
+                options: ["A Camada de Transporte (Pula o TCP)", "A Camada de Aplicação", "A Camada de Internet", "A Camada Física"],
+                correctAnswerIndex: 0,
+                teacherComment: "O utilitário Ping utiliza o protocolo ICMP (Internet Control Message Protocol). O design inteligente do ICMP faz com que ele seja encapsulado diretamente em um datagrama IP na Camada de Internet, ignorando completamente a Camada de Transporte (TCP/UDP). Essa manobra evita processos burocráticos como o 'Three-way Handshake' do TCP e o controle de fluxo, garantindo que o Ping seja um teste de conectividade puro, rápido e de baixíssima latência."
+            },
+            {
+                question: "Se um Firewall bloqueia requisições Ping para proteger servidores contra ataques, em qual camada essa política atua primariamente?",
+                options: ["Acesso à Rede", "Transporte", "Internet", "Aplicação"],
+                correctAnswerIndex: 2,
+                teacherComment: "Firewalls de borda (Packet Filters) tomam decisões baseadas nos cabeçalhos dos pacotes em trânsito. Como o Ping se utiliza do protocolo ICMP (que é um protocolo de Camada 3/Camada de Internet na pilha TCP/IP), a regra de bloqueio 'Drop ICMP Echo Request' atua analisando diretamente as informações lógicas da Camada de Internet (endereço IP de origem/destino e tipo de mensagem ICMP), bloqueando o tráfego antes que ele possa escalar ou consumir recursos do servidor."
+            },
+            {
+                question: "Qual protocolo da Camada de Transporte é conhecido por ser o 'Gerente Rigoroso', garantindo que os pacotes cheguem na ordem correta e sem perdas?",
+                options: ["UDP", "IP", "TCP", "HTTP"],
+                correctAnswerIndex: 2,
+                teacherComment: "O TCP (Transmission Control Protocol) é um protocolo orientado à conexão e altamente confiável. Ele estabelece uma sessão formal entre cliente e servidor, fragmenta os dados atribuindo um 'Sequence Number' a cada segmento e exige um 'Acknowledge' (Confirmação de recebimento) do destinatário. Se um segmento se perder pelo caminho, o TCP retransmite a informação automaticamente e reorganiza tudo na chegada, garantindo integridade total do arquivo — o oposto da natureza rápida, mas insegura, do UDP."
+            },
+            {
+                question: "Na base do nosso 'Prédio' TCP/IP, qual camada é responsável por transformar os bits lógicos em luz (fibra) ou rádio (Wi-Fi)?",
+                options: ["Internet", "Transporte", "Acesso à Rede", "Sessão"],
+                correctAnswerIndex: 2,
+                teacherComment: "A Camada de Acesso à Rede é a responsável pela materialização da rede. É aqui que os quadros (frames) de dados recebem endereços MAC de hardware e sofrem o processo de Modulação, convertendo os 0s e 1s lógicos (bits) do computador em fenômenos físicos reais: pulsos elétricos em cabos de cobre, feixes de luz em cabos de fibra óptica ou ondas eletromagnéticas de rádio-frequência em redes Wi-Fi."
+            }
+        ];
+
+        let state = { user: { name: '', email: '' }, currentQuestion: 0, answers: [], score: 0 };
+        let timerInterval;
+        let timeLeft = 20;
+
+        function showView(viewId) {
+            const views = ['login-view', 'loading-view', 'quiz-view', 'results-view'];
+            views.forEach(id => document.getElementById(id).classList.add('hidden'));
+            
+            const element = document.getElementById(viewId);
+            element.classList.remove('hidden');
+            element.classList.add('flex');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function sendToBackend(payload, callback) {
+            fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => { if(callback) callback(); })
+              .catch(err => { console.error("Aviso Offline/CORS", err); if(callback) callback(); });
+        }
+
+        function runStartAnimation() {
+            showView('loading-view');
+            const steps = [
+                { id: 'layer-app', delay: 500 },
+                { id: 'layer-trans', delay: 1800 },
+                { id: 'layer-int', delay: 3100 },
+                { id: 'layer-net', delay: 4400 },
+            ];
+
+            steps.forEach(step => {
+                setTimeout(() => {
+                    const el = document.getElementById(step.id);
+                    el.classList.remove('opacity-40');
+                    el.classList.add('opacity-100', 'border-ifroGreen-400', 'shadow-md', 'scale-[1.02]');
+                    el.querySelector('div.bg-blue-100, div.bg-purple-100, div.bg-orange-100, div.bg-green-100').classList.add('bg-ifroGreen-600', 'text-white');
+                }, step.delay);
+            });
+
+            setTimeout(() => {
+                document.getElementById('loading-spinner').classList.remove('opacity-0');
+            }, 5500);
+
+            setTimeout(() => {
+                showView('quiz-view');
+                renderQuestion();
+            }, 7500); 
+        }
+
+        function submitCadastro() {
+            const name = document.getElementById('userName').value.trim();
+            const email = document.getElementById('userEmail').value.trim();
+            if(!name || !email) return;
+
+            state.user.name = name;
+            state.user.email = email;
+            
+            sendToBackend({ type: 'cadastro', nome: name, email: email });
+            runStartAnimation();
+        }
+
+        function startTimer() {
+            timeLeft = 20;
+            const display = document.getElementById('timer-display');
+            display.innerText = timeLeft + 's';
+            display.className = "font-mono text-2xl font-black text-ifroGreen-600 transition-all w-12 text-center";
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                display.innerText = timeLeft + 's';
+                
+                if(timeLeft <= 5 && timeLeft > 0) {
+                    display.className = "font-mono text-3xl font-black text-red-600 animate-pulse w-12 text-center";
+                }
+                
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleAnswerSelection(null); 
+                }
+            }, 1000);
+        }
+
+        function renderQuestion(showToast = false) {
+            const qData = quizData[state.currentQuestion];
+            document.getElementById('current-q-num').textContent = state.currentQuestion + 1;
+            document.getElementById('question-text').textContent = qData.question;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            const toast = document.getElementById('transition-toast');
+            if (showToast) {
+                toast.classList.remove('hidden');
+                toast.classList.add('flex');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('flex');
+                }, 1500); 
+            } else {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }
+
+            state.answers[state.currentQuestion] = null;
+
+            qData.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-5 md:p-6 rounded-2xl border-2 border-gray-200 bg-white hover:border-ifroGreen-400 hover:shadow-lg transition-all font-bold text-gray-700 option-btn group slide-up';
+                btn.style.animationDelay = `${index * 0.15}s`;
+                
+                btn.innerHTML = `
+                    <div class="flex items-center gap-5">
+                        <div class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center inner-circle shrink-0 group-hover:border-ifroGreen-400 transition-colors">
+                            <div class="w-4 h-4 bg-ifroGreen-600 rounded-full hidden"></div>
+                        </div>
+                        <span class="text-lg md:text-xl leading-snug">${optText}</span>
+                    </div>
+                `;
+                
+                btn.onclick = () => handleAnswerSelection(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+            startTimer();
+        }
+
+        function handleAnswerSelection(index, btnElement = null) {
+            clearInterval(timerInterval); 
+            state.answers[state.currentQuestion] = index;
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+            if (btnElement) {
+                btnElement.classList.remove('border-gray-200');
+                btnElement.classList.add('border-ifroGreen-600', 'bg-ifroGreen-50', 'ring-4', 'ring-ifroGreen-500/20');
+                const circle = btnElement.querySelector('.inner-circle');
+                circle.classList.remove('border-gray-300');
+                circle.classList.add('border-ifroGreen-600');
+                btnElement.querySelector('.bg-ifroGreen-600').classList.remove('hidden');
+            }
+
+            setTimeout(() => {
+                state.currentQuestion++;
+                if (state.currentQuestion < quizData.length) {
+                    renderQuestion(true); 
+                } else {
+                    generateResults();
+                }
+            }, 600);
+        }
+
+        function generateResults() {
+            state.score = 0;
+            const feedbackList = document.getElementById('feedback-list');
+            feedbackList.innerHTML = '';
+
+            quizData.forEach((qData, index) => {
+                const userAnswerIdx = state.answers[index];
+                const isCorrect = userAnswerIdx === qData.correctAnswerIndex;
+                if (isCorrect) state.score++;
+
+                let respAlunoStr = userAnswerIdx !== null ? qData.options[userAnswerIdx] : "Não respondida (Tempo Esgotado)";
+
+                const card = document.createElement('div');
+                card.className = `feedback-card p-6 md:p-8 rounded-xl border-2 ${isCorrect ? 'border-green-300 bg-white' : 'border-red-300 bg-white'} shadow-sm relative overflow-hidden slide-up`;
+                card.style.animationDelay = `${index * 0.15}s`;
+
+                const tarja = document.createElement('div');
+                tarja.className = `absolute top-0 left-0 w-3 h-full ${isCorrect ? 'bg-green-500' : 'bg-red-500'} print-hidden`;
+                card.appendChild(tarja);
+                
+                let answersHtml = `<div class="ml-0 md:ml-16 space-y-4 text-base md:text-lg bg-gray-50 p-6 rounded-xl border border-gray-200 mt-6 print:bg-white print:border-gray-300">`;
+                
+                if (isCorrect) {
+                    answersHtml += `
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                            <span class="shrink-0 px-3 py-1.5 bg-green-100 text-green-800 rounded-md text-xs font-black uppercase tracking-wider print:border print:border-green-400">Acerto</span>
+                            <p class="font-extrabold text-gray-900">${respAlunoStr}</p>
+                        </div>`;
+                } else {
+                    answersHtml += `
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 opacity-80">
+                            <span class="shrink-0 px-3 py-1.5 bg-red-100 text-red-800 rounded-md text-xs font-black uppercase tracking-wider print:border print:border-red-400">Sua Resposta</span>
+                            <p class="line-through font-bold text-gray-600">${respAlunoStr}</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 pt-4 mt-2 border-t-2 border-gray-200/80">
+                            <span class="shrink-0 px-3 py-1.5 bg-green-100 text-green-800 rounded-md text-xs font-black uppercase tracking-wider print:border print:border-green-400">Correta</span>
+                            <p class="font-extrabold text-gray-900">${qData.options[qData.correctAnswerIndex]}</p>
+                        </div>`;
+                }
+                answersHtml += `</div>`;
+
+                const commentHtml = `
+                    <div class="ml-0 md:ml-16 mt-6 bg-gradient-to-br from-blue-50 to-white p-6 md:p-8 rounded-xl border-2 border-blue-100 relative print:bg-white print:border-gray-400">
+                        <div class="inline-block md:absolute md:-top-4 md:left-6 bg-blue-700 text-white text-xs md:text-sm uppercase tracking-widest font-black px-4 py-1.5 rounded-lg shadow-md mb-4 md:mb-0 print:border print:border-gray-500 print:text-black print:bg-gray-100">
+                            Análise Técnica | Prof. Elielton
+                        </div>
+                        <p class="text-base md:text-lg text-gray-900 mt-2 md:mt-4 leading-relaxed font-medium">${qData.teacherComment}</p>
+                    </div>`;
+
+                const headerIcon = isCorrect 
+                    ? `<div class="hidden md:flex w-10 h-10 md:w-12 md:h-12 rounded-full bg-green-100 text-green-600 items-center justify-center shrink-0 print:border-2 print:border-green-500"><svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path></svg></div>`
+                    : `<div class="hidden md:flex w-10 h-10 md:w-12 md:h-12 rounded-full bg-red-100 text-red-600 items-center justify-center shrink-0 print:border-2 print:border-red-500"><svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M6 18L18 6M6 6l12 12"></path></svg></div>`;
+
+                const contentContainer = document.createElement('div');
+                contentContainer.innerHTML = `
+                    <div class="flex items-start gap-4 md:gap-6">
+                        ${headerIcon}
+                        <div class="flex-1 mt-1">
+                            <h4 class="font-black text-gray-900 text-xl md:text-2xl leading-snug"><span class="text-ifroGreen-600">Q${index+1}.</span> ${qData.question}</h4>
+                        </div>
+                    </div>
+                    ${answersHtml}
+                    ${commentHtml}
+                `;
+                
+                card.appendChild(contentContainer);
+                feedbackList.appendChild(card);
+            });
+
+            // Atualiza UI Web
+            document.getElementById('res-user-name').textContent = state.user.name;
+            document.getElementById('res-user-email').textContent = state.user.email;
+            document.getElementById('res-score').textContent = state.score;
+
+            // Atualiza Dados para PDF (Ocultos na web)
+            document.getElementById('print-user-name').textContent = state.user.name;
+            document.getElementById('print-user-email').textContent = state.user.email;
+            document.getElementById('print-res-score').textContent = state.score;
+
+            showView('results-view');
+
+            // 1. Gravar a pontuação primeiro
+            sendToBackend({
+                tipo: 'conclusao',
+                nome: state.user.name,
+                email: state.user.email,
+                pontuacao: state.score,
+                totalPerguntas: quizData.length,
+                dataHora: new Date().toLocaleString('pt-BR')
+            }, () => {
+                // 2. Só DEPOIS de gravado é que dispara o Email (Evita congestionar e falhar a formatação)
+                enviarEmailAutomatico();
+            });
+        }
+
+        // Nova função Isolada para Ativar a Impressão em PDF
+        function handlePrint() {
+            window.print();
+        }
+
+        // Função que envia o e-mail de forma limpa e idêntica à NR20
+        function enviarEmailAutomatico() {
+            const btn = document.getElementById('btn-enviar-email');
+            
+            // O formato exato que a API do Google entende e transforma em e-mail visual
+            const payload = {
+                tipo: 'send_summary_email',
+                nome: state.user.name,
+                email: state.user.email,
+                score: state.score,
+                total: quizData.length,
+                resumo: quizData.map((q, idx) => {
+                    const userAnswerIndex = state.answers[idx];
+                    return {
+                        pergunta: q.question,
+                        suaResposta: userAnswerIndex !== null ? q.options[userAnswerIndex] : 'Não respondida (Tempo esgotado)',
+                        respostaCorreta: q.options[q.correctAnswerIndex],
+                        isCorrect: userAnswerIndex === q.correctAnswerIndex,
+                        explicacao: q.teacherComment // Envia o texto direto, a formatação visual acontece no Google Apps Script
+                    };
+                })
+            };
+
+            fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                setTimeout(() => {
+                    btn.innerHTML = `
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Enviado para o E-mail!
+                    `;
+                    btn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'opacity-90', 'cursor-not-allowed');
+                    btn.classList.add('bg-ifroGreen-600');
+                    btn.disabled = true;
+                }, 1500); 
+            }).catch(err => {
+                setTimeout(() => {
+                    btn.innerHTML = `
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Erro de Ligação
+                    `;
+                    btn.classList.remove('bg-blue-600', 'opacity-90', 'cursor-not-allowed');
+                    btn.classList.add('bg-red-600');
+                }, 1000);
+            });
+        }
+    </script>
+</body>
+</html>
